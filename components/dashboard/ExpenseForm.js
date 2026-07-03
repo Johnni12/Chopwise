@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import toast from "react-hot-toast";
+import { expenseSchema } from "@/lib/validations";
+import { EXPENSE_CATEGORIES } from "@/lib/constants/categories";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+
+export default function ExpenseForm({ initialData = null, onSuccess, submitLabel = "Add expense", onCancel }) {
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+
+  const defaultValues = {
+    title: initialData?.title ?? "",
+    amount: initialData?.amount ?? "",
+    category: initialData?.category ?? EXPENSE_CATEGORIES[0],
+    date: initialData?.date
+      ? new Date(initialData.date).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0],
+    notes: initialData?.notes ?? "",
+  };
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: zodResolver(expenseSchema),
+    defaultValues,
+  });
+
+  useEffect(() => {
+    reset(defaultValues);
+  }, [initialData, reset]);
+
+  const onSubmit = async (data) => {
+    setSubmitting(true);
+
+    const method = initialData?.id || initialData?._id ? "PATCH" : "POST";
+    const endpoint = "/api/expenses";
+    const payload = initialData?.id || initialData?._id ? { id: initialData._id ?? initialData.id, ...data } : data;
+
+    try {
+      const response = await fetch(endpoint, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || "Unable to save expense");
+      }
+
+      const expense = await response.json();
+
+      if (onSuccess) {
+        onSuccess(expense);
+      }
+
+      if (!initialData) {
+        toast.success("Expense recorded successfully");
+        reset({
+          title: "",
+          amount: "",
+          category: EXPENSE_CATEGORIES[0],
+          date: new Date().toISOString().split("T")[0],
+          notes: "",
+        });
+        router.refresh();
+      } else {
+        toast.success("Expense updated successfully");
+      }
+    } catch (error) {
+      toast.error(error.message || "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <Input
+        label="Title"
+        placeholder="Grocery shopping"
+        {...register("title")}
+        error={errors.title?.message}
+      />
+
+      <Input
+        label="Amount"
+        type="number"
+        step="0.01"
+        placeholder="25.50"
+        {...register("amount")}
+        error={errors.amount?.message}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="block text-sm font-medium text-slate-700">Category</label>
+          <select
+            {...register("category")}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+          >
+            {EXPENSE_CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          {errors.category && (
+            <p className="mt-1 text-xs text-red-500">{errors.category.message}</p>
+          )}
+        </div>
+
+        <Input
+          label="Date"
+          type="date"
+          {...register("date")}
+          error={errors.date?.message}
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700">Notes</label>
+        <textarea
+          {...register("notes")}
+          className="mt-1 min-h-[100px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+          placeholder="Optional notes..."
+        />
+        {errors.notes && (
+          <p className="mt-1 text-xs text-red-500">{errors.notes.message}</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button type="submit" loading={submitting} className="w-full">
+          {submitLabel}
+        </Button>
+        {initialData && onCancel ? (
+          <Button type="button" variant="secondary" onClick={onCancel} className="w-full">
+            Cancel
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}

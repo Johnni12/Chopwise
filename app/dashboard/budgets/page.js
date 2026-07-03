@@ -45,7 +45,7 @@ export default async function DashboardBudgetsPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
-        <Card>
+        <Card className="order-2 lg:order-1">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm uppercase tracking-[0.24em] text-slate-500">
@@ -60,7 +60,7 @@ export default async function DashboardBudgetsPage() {
           <BudgetList initialBudgets={normalizedBudgets} />
         </Card>
 
-        <Card>
+        <Card className="order-1 lg:order-2">
           <h2 className="text-xl font-semibold text-slate-900">New budget</h2>
           <p className="mt-2 text-sm text-slate-500">
             Add a category budget for the month you want to plan.

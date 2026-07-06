@@ -107,7 +107,7 @@ export default function ExpenseList({ initialExpenses }) {
                   {formatDate(expense.date)}
                 </td>
                 <td className="px-4 py-3 font-semibold text-slate-900">
-                  ${expense.amount.toFixed(2)}
+                  ₦{expense.amount.toFixed(2)}
                 </td>
                 <td className="px-4 py-3 space-x-2">
                   <Button

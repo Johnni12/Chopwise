@@ -43,7 +43,11 @@ const MONTH_SHORT_NAMES = [
 ];
 
 function formatCurrency(value) {
-  return `$${value.toFixed(2)}`;
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(value);
 }
 
 function formatMonth(month) {

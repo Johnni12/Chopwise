@@ -52,7 +52,7 @@ export default async function DashboardBudgetsPage() {
                 Total budgeted
               </p>
               <p className="mt-2 text-3xl font-bold text-slate-900">
-                ${totalBudget.toFixed(2)}
+                ₦{totalBudget.toFixed(2)}
               </p>
             </div>
           </div>

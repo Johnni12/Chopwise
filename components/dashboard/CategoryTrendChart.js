@@ -44,7 +44,11 @@ export default function CategoryTrendChart({ data, categories }) {
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis dataKey="label" tick={{ fill: "#64748b", fontSize: 12 }} />
             <YAxis tick={{ fill: "#64748b", fontSize: 12 }} />
-            <Tooltip formatter={(value) => `$${value.toFixed(2)}`} />
+            <Tooltip formatter={(value) => new Intl.NumberFormat("en-NG", {
+              style: "currency",
+              currency: "NGN",
+              minimumFractionDigits: 2,
+            }).format(value)} />
             <Legend />
             {categories.map((categoryKey, index) => (
               <Line

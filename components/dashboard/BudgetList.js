@@ -105,7 +105,7 @@ export default function BudgetList({ initialBudgets }) {
                     {formatMonth(budget.month)} {budget.year}
                   </td>
                   <td className="px-4 py-3 font-semibold text-slate-900">
-                    ${budget.amount.toFixed(2)}
+                    ₦{budget.amount.toFixed(2)}
                   </td>
                   <td className="px-4 py-3 space-x-2">
                     <Button

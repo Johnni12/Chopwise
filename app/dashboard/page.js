@@ -10,7 +10,11 @@ import Card from "@/components/ui/Card";
 import OverviewChart from "@/components/dashboard/OverviewChart";
 
 function formatCurrency(value) {
-  return `$${value.toFixed(2)}`;
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+  }).format(value);
 }
 
 function getTopCategories(expenses, budgets) {

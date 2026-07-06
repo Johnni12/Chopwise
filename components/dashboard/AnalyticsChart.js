@@ -77,7 +77,11 @@ export default function AnalyticsChart({ categorySummary }) {
                   <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => `$${value.toFixed(2)}`} />
+              <Tooltip formatter={(value) => new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                minimumFractionDigits: 2,
+              }).format(value)} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -98,7 +102,11 @@ export default function AnalyticsChart({ categorySummary }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="category" tick={{ fill: "#64748b", fontSize: 12 }} />
               <YAxis tick={{ fill: "#64748b", fontSize: 12 }} />
-              <Tooltip formatter={(value) => `$${value.toFixed(2)}`} />
+              <Tooltip formatter={(value) => new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                minimumFractionDigits: 2,
+              }).format(value)} />
               <Legend />
               <Bar dataKey="Budget" fill="#0f766e" />
               <Bar dataKey="Spent" fill="#1d4ed8" />

@@ -41,7 +41,11 @@ export default function TrendChart({ data }) {
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis dataKey="label" tick={{ fill: "#64748b", fontSize: 12 }} />
             <YAxis tick={{ fill: "#64748b", fontSize: 12 }} />
-            <Tooltip formatter={(value) => `$${value.toFixed(2)}`} />
+            <Tooltip formatter={(value) => new Intl.NumberFormat("en-NG", {
+              style: "currency",
+              currency: "NGN",
+              minimumFractionDigits: 2,
+            }).format(value)} />
             <Line type="monotone" dataKey="spent" stroke="#2563eb" strokeWidth={3} dot={{ r: 4 }} />
           </LineChart>
         </ResponsiveContainer>

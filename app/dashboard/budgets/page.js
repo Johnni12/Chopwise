@@ -21,8 +21,12 @@ export default async function DashboardBudgetsPage() {
 
   await connectDB();
 
-  const budgets = await Budget.find({ user: session.user.id })
-    .sort({ year: -1, month: -1, category: 1 })
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+
+  const budgets = await Budget.find({ user: session.user.id, month, year })
+    .sort({ category: 1 })
     .lean();
 
   const totalBudget = budgets.reduce((sum, budget) => sum + budget.amount, 0);
@@ -31,8 +35,12 @@ export default async function DashboardBudgetsPage() {
     ...budget,
     _id: budget._id?.toString(),
     user: budget.user?.toString?.() ?? budget.user,
-    createdAt: budget.createdAt ? new Date(budget.createdAt).toISOString() : null,
-    updatedAt: budget.updatedAt ? new Date(budget.updatedAt).toISOString() : null,
+    createdAt: budget.createdAt
+      ? new Date(budget.createdAt).toISOString()
+      : null,
+    updatedAt: budget.updatedAt
+      ? new Date(budget.updatedAt).toISOString()
+      : null,
   }));
 
   return (

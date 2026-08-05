@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,19 +10,27 @@ import { EXPENSE_CATEGORIES } from "@/lib/constants/categories";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 
-export default function ExpenseForm({ initialData = null, onSuccess, submitLabel = "Add expense", onCancel }) {
+export default function ExpenseForm({
+  initialData = null,
+  onSuccess,
+  submitLabel = "Add expense",
+  onCancel,
+}) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
-  const defaultValues = {
-    title: initialData?.title ?? "",
-    amount: initialData?.amount ?? "",
-    category: initialData?.category ?? EXPENSE_CATEGORIES[0],
-    date: initialData?.date
-      ? new Date(initialData.date).toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0],
-    notes: initialData?.notes ?? "",
-  };
+  const defaultValues = useMemo(
+    () => ({
+      title: initialData?.title ?? "",
+      amount: initialData?.amount ?? "",
+      category: initialData?.category ?? EXPENSE_CATEGORIES[0],
+      date: initialData?.date
+        ? new Date(initialData.date).toISOString().split("T")[0]
+        : new Date().toISOString().split("T")[0],
+      notes: initialData?.notes ?? "",
+    }),
+    [initialData],
+  );
 
   const {
     register,
@@ -36,14 +44,17 @@ export default function ExpenseForm({ initialData = null, onSuccess, submitLabel
 
   useEffect(() => {
     reset(defaultValues);
-  }, [initialData, reset]);
+  }, [defaultValues, reset]);
 
   const onSubmit = async (data) => {
     setSubmitting(true);
 
     const method = initialData?.id || initialData?._id ? "PATCH" : "POST";
     const endpoint = "/api/expenses";
-    const payload = initialData?.id || initialData?._id ? { id: initialData._id ?? initialData.id, ...data } : data;
+    const payload =
+      initialData?.id || initialData?._id
+        ? { id: initialData._id ?? initialData.id, ...data }
+        : data;
 
     try {
       const response = await fetch(endpoint, {
@@ -105,7 +116,9 @@ export default function ExpenseForm({ initialData = null, onSuccess, submitLabel
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-sm font-medium text-slate-700">Category</label>
+          <label className="block text-sm font-medium text-slate-700">
+            Category
+          </label>
           <select
             {...register("category")}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
@@ -117,7 +130,9 @@ export default function ExpenseForm({ initialData = null, onSuccess, submitLabel
             ))}
           </select>
           {errors.category && (
-            <p className="mt-1 text-xs text-red-500">{errors.category.message}</p>
+            <p className="mt-1 text-xs text-red-500">
+              {errors.category.message}
+            </p>
           )}
         </div>
 
@@ -130,7 +145,9 @@ export default function ExpenseForm({ initialData = null, onSuccess, submitLabel
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-slate-700">Notes</label>
+        <label className="block text-sm font-medium text-slate-700">
+          Notes
+        </label>
         <textarea
           {...register("notes")}
           className="mt-1 min-h-[100px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
@@ -146,7 +163,12 @@ export default function ExpenseForm({ initialData = null, onSuccess, submitLabel
           {submitLabel}
         </Button>
         {initialData && onCancel ? (
-          <Button type="button" variant="secondary" onClick={onCancel} className="w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onCancel}
+            className="w-full"
+          >
             Cancel
           </Button>
         ) : null}

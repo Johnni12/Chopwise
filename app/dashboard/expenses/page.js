@@ -15,7 +15,17 @@ export default async function DashboardExpensesPage() {
 
   await connectDB();
 
-  const rawExpenses = await Expense.find({ user: session.user.id })
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+
+  const rawExpenses = await Expense.find({
+    user: session.user.id,
+    date: {
+      $gte: new Date(year, month - 1, 1),
+      $lt: new Date(year, month, 1),
+    },
+  })
     .sort({ date: -1 })
     .lean();
 
@@ -24,8 +34,12 @@ export default async function DashboardExpensesPage() {
     _id: expense._id?.toString(),
     user: expense.user?.toString?.() ?? expense.user,
     date: expense.date ? new Date(expense.date).toISOString() : null,
-    createdAt: expense.createdAt ? new Date(expense.createdAt).toISOString() : null,
-    updatedAt: expense.updatedAt ? new Date(expense.updatedAt).toISOString() : null,
+    createdAt: expense.createdAt
+      ? new Date(expense.createdAt).toISOString()
+      : null,
+    updatedAt: expense.updatedAt
+      ? new Date(expense.updatedAt).toISOString()
+      : null,
   }));
 
   const totalSpent = expenses.reduce((sum, expense) => sum + expense.amount, 0);

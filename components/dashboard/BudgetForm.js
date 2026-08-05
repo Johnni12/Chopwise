@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,16 +25,24 @@ const MONTHS = [
   { value: 12, label: "December" },
 ];
 
-export default function BudgetForm({ initialData = null, onSuccess, submitLabel = "Save budget", onCancel }) {
+export default function BudgetForm({
+  initialData = null,
+  onSuccess,
+  submitLabel = "Save budget",
+  onCancel,
+}) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
-  const defaultValues = {
-    category: initialData?.category ?? EXPENSE_CATEGORIES[0],
-    amount: initialData?.amount ?? "",
-    month: initialData?.month ?? new Date().getMonth() + 1,
-    year: initialData?.year ?? new Date().getFullYear(),
-  };
+  const defaultValues = useMemo(
+    () => ({
+      category: initialData?.category ?? EXPENSE_CATEGORIES[0],
+      amount: initialData?.amount ?? "",
+      month: initialData?.month ?? new Date().getMonth() + 1,
+      year: initialData?.year ?? new Date().getFullYear(),
+    }),
+    [initialData],
+  );
 
   const {
     register,
@@ -48,13 +56,15 @@ export default function BudgetForm({ initialData = null, onSuccess, submitLabel 
 
   useEffect(() => {
     reset(defaultValues);
-  }, [initialData, reset]);
+  }, [defaultValues, reset]);
 
   const onSubmit = async (data) => {
     setSubmitting(true);
     const isEditing = Boolean(initialData?.id || initialData?._id);
     const method = isEditing ? "PATCH" : "POST";
-    const payload = isEditing ? { id: initialData._id ?? initialData.id, ...data } : data;
+    const payload = isEditing
+      ? { id: initialData._id ?? initialData.id, ...data }
+      : data;
 
     try {
       const response = await fetch("/api/budgets", {
@@ -97,7 +107,9 @@ export default function BudgetForm({ initialData = null, onSuccess, submitLabel 
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <label className="block text-sm font-medium text-slate-700">Category</label>
+      <label className="block text-sm font-medium text-slate-700">
+        Category
+      </label>
       <select
         {...register("category")}
         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
@@ -123,7 +135,9 @@ export default function BudgetForm({ initialData = null, onSuccess, submitLabel 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-sm font-medium text-slate-700">Month</label>
+          <label className="block text-sm font-medium text-slate-700">
+            Month
+          </label>
           <select
             {...register("month")}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
@@ -155,7 +169,12 @@ export default function BudgetForm({ initialData = null, onSuccess, submitLabel 
           {submitLabel}
         </Button>
         {initialData && onCancel ? (
-          <Button type="button" variant="secondary" onClick={onCancel} className="w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onCancel}
+            className="w-full"
+          >
             Cancel
           </Button>
         ) : null}

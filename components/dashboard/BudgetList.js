@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Button from "@/components/ui/Button";
@@ -14,10 +14,53 @@ function formatMonth(month) {
 }
 
 export default function BudgetList({ initialBudgets }) {
-  const [budgets, setBudgets] = useState(initialBudgets);
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(now.getFullYear());
+
+  const [budgets, setBudgets] = useState(initialBudgets || []);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const [total, setTotal] = useState(
+    initialBudgets ? initialBudgets.length : 0,
+  );
+  const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingBudget, setEditingBudget] = useState(null);
   const router = useRouter();
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const pagedBudgets = budgets;
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `/api/budgets?page=${page}&limit=${pageSize}&month=${month}&year=${year}`,
+        );
+        if (!res.ok) throw new Error("Failed to load budgets");
+        const data = await res.json();
+        if (!mounted) return;
+        setBudgets(
+          (data.items || []).map((b) => ({
+            ...b,
+            _id: b._id?.toString?.() ?? b._id,
+          })),
+        );
+        setTotal(data.total || 0);
+      } catch (err) {
+        // ignore
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [page, month, year]);
 
   const handleDelete = async (id) => {
     setDeletingId(id);
@@ -57,7 +100,9 @@ export default function BudgetList({ initialBudgets }) {
     };
 
     setBudgets((current) =>
-      current.map((budget) => (budget._id === normalized._id ? normalized : budget))
+      current.map((budget) =>
+        budget._id === normalized._id ? normalized : budget,
+      ),
     );
     setEditingBudget(null);
     router.refresh();
@@ -68,8 +113,12 @@ export default function BudgetList({ initialBudgets }) {
       {editingBudget ? (
         <Card>
           <div className="mb-4">
-            <h2 className="text-lg font-semibold text-slate-900">Edit budget</h2>
-            <p className="mt-1 text-sm text-slate-500">Update your budget details and save the changes.</p>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Edit budget
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Update your budget details and save the changes.
+            </p>
           </div>
           <BudgetForm
             initialData={editingBudget}
@@ -81,6 +130,45 @@ export default function BudgetList({ initialBudgets }) {
       ) : null}
 
       <div className="overflow-hidden rounded-3xl border border-slate-200">
+        <div className="flex items-center justify-between p-4">
+          <div className="flex items-center space-x-2">
+            <label className="text-sm text-slate-600">Month</label>
+            <select
+              value={month}
+              onChange={(e) => {
+                setMonth(parseInt(e.target.value));
+                setPage(1);
+              }}
+              className="rounded border px-2 py-1"
+            >
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  {new Date(2023, m - 1, 1).toLocaleString("default", {
+                    month: "long",
+                  })}
+                </option>
+              ))}
+            </select>
+            <label className="text-sm text-slate-600">Year</label>
+            <select
+              value={year}
+              onChange={(e) => {
+                setYear(parseInt(e.target.value));
+                setPage(1);
+              }}
+              className="rounded border px-2 py-1"
+            >
+              {Array.from({ length: 3 }, (_, i) => year - 1 + i).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="text-sm text-slate-600">
+            {loading ? "Loading..." : `${total} items`}
+          </div>
+        </div>
         <table className="min-w-full border-collapse text-left text-sm">
           <thead className="bg-slate-100 text-slate-600">
             <tr>
@@ -93,14 +181,19 @@ export default function BudgetList({ initialBudgets }) {
           <tbody>
             {budgets.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-sm text-slate-500">
+                <td
+                  colSpan={4}
+                  className="px-4 py-6 text-center text-sm text-slate-500"
+                >
                   No budgets yet. Create one on the right.
                 </td>
               </tr>
             ) : (
-              budgets.map((budget) => (
+              pagedBudgets.map((budget) => (
                 <tr key={budget._id} className="border-t border-slate-200">
-                  <td className="px-4 py-3 text-slate-700">{budget.category}</td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {budget.category}
+                  </td>
                   <td className="px-4 py-3 text-slate-700">
                     {formatMonth(budget.month)} {budget.year}
                   </td>
@@ -132,6 +225,29 @@ export default function BudgetList({ initialBudgets }) {
           </tbody>
         </table>
       </div>
+      {total > pageSize && (
+        <div className="mt-4 flex items-center justify-between">
+          <div className="text-sm text-slate-600">
+            Page {page} of {totalPages}
+          </div>
+          <div className="flex items-center space-x-2">
+            <button
+              className="rounded px-3 py-1 text-sm bg-slate-100"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              Prev
+            </button>
+            <button
+              className="rounded px-3 py-1 text-sm bg-slate-100"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
